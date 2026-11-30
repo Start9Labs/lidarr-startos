@@ -9,11 +9,11 @@
 
 ## What you get on StartOS
 
-You get an authenticated Web UI, a generated admin login, shared music storage in FileBrowser Quantum or NextExplorer, and optional connections to qBittorrent, NZBGet and Prowlarr on this server. You can play the resulting music through a separate music or media server that reads the same folder.
+You get an authenticated Web UI, a generated admin login, shared music storage on a StartOS shared volume or in FileBrowser Quantum or NextExplorer, and optional connections to qBittorrent, NZBGet and Prowlarr on this server. You can play the resulting music through a separate music or media server that reads the same folder.
 
 ## Getting set up
 
-1. Install FileBrowser Quantum or NextExplorer if you have neither.
+1. Install FileBrowser Quantum or NextExplorer if you have neither. To use a StartOS shared volume instead, follow [Keeping your library on a shared volume](#keeping-your-library-on-a-shared-volume) in place of steps 1, 3 and the download location in step 4.
 2. Run **Set Admin Password** and save the credentials it shows.
 3. Run **Media Storage** and select your file manager, or both.
 4. In qBittorrent or NZBGet, run **Set Download Location** and select the same file manager. Then run Lidarr's **Connect qBittorrent**, **Connect NZBGet**, or both. Configure your news server in NZBGet when using Usenet.
@@ -28,16 +28,34 @@ Keep downloads and the music library in different directories on the same select
 
 For existing music, follow **Importing an Existing Library** before adding its root folder; scanning, renaming, and tag-writing settings can change your files.
 
+## Keeping your library on a shared volume
+
+A shared volume is a folder StartOS manages outside any one service — on your server's drive, an external drive, or a network share — so several services, and other devices, can use the same files. You can use one in place of a file manager:
+
+1. In StartOS, open **System → Shared Volumes** and create a volume, or pick one you already have.
+2. Give Lidarr **Read/write** access to it, either there or on this service's **Shared Volumes** tab, and give qBittorrent the same. There is nothing to choose in **Media Storage**.
+3. In qBittorrent, run **Set Download Location**, choose **Shared volume** and pick the same volume.
+4. In Lidarr, add the root folder `/mnt/volumes/<volume name>/music`.
+
+Things to know:
+
+- **Each service needs its own access.** Lidarr only imports downloads from a volume it has been given itself.
+- **Renaming a volume in StartOS renames its folder.** Lidarr updates its root folders and your artists to the new path when it restarts; nothing on disk moves.
+- **Giving, changing, renaming or removing access restarts Lidarr**, which takes a few seconds.
+- **If a volume is offline** — an unplugged drive, a network share that is down — Lidarr keeps running, and the **Shared Volumes** health check names what is missing.
+- **Lidarr shows a "mounted read-only" warning** under **System → Status** for a library on a shared volume. It is a false alarm; importing works.
+- **Back the volume up separately.** A backup of Lidarr does not include the files on a shared volume; select the volume itself when you create a StartOS backup.
+
 ## Using Lidarr
 
 - **Reset Admin Password** generates a replacement password and restarts Lidarr. Use this action rather than changing the login in Lidarr's settings.
-- **Media Storage** changes the file managers Lidarr can access and restarts it. Existing files stay where they are; removing a file manager makes its folders unavailable to Lidarr.
+- **Media Storage** changes the file managers Lidarr can access and restarts it. Existing files stay where they are; removing a file manager makes its folders unavailable to Lidarr. Shared volumes are not chosen there.
 - **Connect qBittorrent** / **Disconnect qBittorrent** adds or removes the `qBittorrent (StartOS)` download client. Its address and API key follow qBittorrent automatically; you do not need to reconnect after changing qBittorrent's password.
 - **Connect NZBGet** / **Disconnect NZBGet** manages only `NZBGet (StartOS)` and restarts Lidarr. It uses category `lidarr` initially; keep that category in NZBGet, or change it consistently in both applications. The restricted connection credentials follow NZBGet automatically and remain valid when its admin password is reset. Existing qBittorrent and manually named clients remain untouched.
 - **Connect Prowlarr** / **Disconnect Prowlarr** adds Lidarr to Prowlarr's **Settings → Apps** as `Lidarr (StartOS)`, so Prowlarr syncs its indexers here, or removes it, and restarts Lidarr. Disconnecting leaves the indexers already synced; delete the ones ending in **(Prowlarr)** under **Settings → Indexers**.
-- You can configure another download client manually in Lidarr. Its completed files must be accessible through one of your selected file managers.
+- You can configure another download client manually in Lidarr. Its completed files must be accessible through a shared volume Lidarr has access to or one of your selected file managers.
 
-Back up your selected file manager as well as Lidarr: Lidarr's backup covers its settings and library database, not your music files.
+Back up your shared volume or selected file manager as well as Lidarr: Lidarr's backup covers its settings and library database, not your music files.
 
 ## Important limitations
 
