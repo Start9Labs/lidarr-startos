@@ -56,9 +56,9 @@ Lidarr owns three volumes. Media files live on shared volumes granted to Lidarr 
 
 The media mount points match qBittorrent, NZBGet and Jellyfin. Download paths reported by either downloader therefore need no remote path mapping. A download and library directory on the same mount can share hardlinks; different file managers cannot.
 
-Shared volumes follow the same contract by name. Every shared volume granted to Lidarr is mounted at `/mnt/volumes/<volume name>`, with nothing to select in Media Storage, and qBittorrent mounts each of its own grants at the same path. Grants do not pass through a dependency, so Lidarr and qBittorrent each need their own access to a volume; a download Lidarr cannot see is not imported. A volume that is offline at start (an unplugged drive, an unreachable share) leaves an empty read-only folder in its place and fails the Shared Volumes check; Lidarr runs, and root folders on it show as missing until it is back. NZBGet has no shared-volume support, so its downloads still arrive through a file manager.
+Shared volumes follow the same contract by name. Every shared volume granted to Lidarr is mounted at `/mnt/volumes/<volume name>`, with nothing to select in Media Storage, and qBittorrent mounts each of its own grants at the same path. Grants do not pass through a dependency, so Lidarr and qBittorrent each need their own access to a volume; a download Lidarr cannot see is not imported. An unavailable volume leaves an inaccessible read-only placeholder at its mount point and fails the Shared Volumes check; Lidarr runs, and root folders on it show as missing until it is back. NZBGet has no shared-volume support, so its downloads still arrive through a file manager.
 
-A rename is followed. The mount point carries the volume's name, so `store.json` remembers, under `sharedVolumeNames`, the name each volume id was last mounted under. When a name differs at start, `reconcile` moves what Lidarr recorded under the old path, through Lidarr's API once it is up: each root folder is re-added at the new path with its name and defaults, artists under it are bulk-edited onto the new root folder without moving files, artists outside every root folder are updated one at a time, and the old root folder is deleted. Nothing on disk is touched. The names are saved only after all of that succeeds, so a failure is retried on the next start; a volume that is revoked is forgotten, so one renamed while Lidarr had no access to it is not followed. Import lists, the recycling bin and remote path mappings that name the old path are not rewritten.
+Renaming a shared volume changes its mount point, not Lidarr's saved paths. The package does not recreate root folders: removing a root folder in Lidarr deletes its track-file records. Restore the volume's previous name to make the saved paths available again.
 
 ## File Models
 
@@ -66,7 +66,7 @@ Three models separate package state, upstream configuration, and the API-key sha
 
 | File                 | Format | Ownership                                                                                                                                                                                                                                                                                                |
 | -------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `startos/store.json` | JSON   | Install seeds `apiKey`; actions set `adminPassword`, `mediaSources`, `qbittorrentConnected`, `nzbgetConnected`, `prowlarrConnected` and `prowlarrRemovalPending`, and the oneshot clears `prowlarrLegacyPending`; reconciliation records each managed client id, `prowlarrAppId` and `sharedVolumeNames` |
+| `startos/store.json` | JSON   | Install seeds `apiKey`; actions set `adminPassword`, `mediaSources`, `qbittorrentConnected`, `nzbgetConnected`, `prowlarrConnected` and `prowlarrRemovalPending`, and the oneshot clears `prowlarrLegacyPending`; reconciliation records each managed client id and `prowlarrAppId` |
 | `main/config.xml`    | XML    | Install disables analytics; every start merges the managed keys below, preserving other keys                                                                                                                                                                                                             |
 | `public/api-key`     | Text   | Init publishes the stored API key, without a newline                                                                                                                                                                                                                                                     |
 
@@ -181,8 +181,7 @@ The package deliberately owns access control and networking while leaving music-
 4. No downloader, player, or private metadata server is bundled. Metadata availability remains an external requirement.
 5. Upstream handles database upgrades on startup; downgrades are not declared safe. Restore an older backup instead.
 6. No riscv64 image is available.
-7. Lidarr reports a library on a shared volume as read-only, and it is not. **System → Status** shows "Mount containing an artist path is mounted read-only" because StartOS keeps a read-only placeholder mounted beneath each shared volume and Lidarr reads that entry. Imports and renames work.
-8. Shared volumes need StartOS 0.4.3 or later, which this package requires.
+7. **System → Status** can show “Mount containing an artist path is mounted read-only” for a writable shared volume. Lidarr reads the read-only placeholder beneath the volume's data mount. The grant in StartOS governs write access.
 
 ---
 

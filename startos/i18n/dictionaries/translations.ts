@@ -38,6 +38,7 @@ export default {
     33: 'Volúmenes compartidos',
     34: 'No disponibles: ${names}',
     35: 'Disponibles en /mnt/volumes: ${names}',
+    36: 'Seleccione un gestor de archivos o dé a Lidarr acceso a un volumen compartido.',
   },
   de_DE: {
     0: 'Starte Lidarr!',
@@ -76,6 +77,7 @@ export default {
     33: 'Geteilte Volumes',
     34: 'Nicht verfügbar: ${names}',
     35: 'Verfügbar unter /mnt/volumes: ${names}',
+    36: 'Wählen Sie einen Dateimanager oder geben Sie Lidarr Zugriff auf ein geteiltes Volume.',
   },
   pl_PL: {
     0: 'Uruchamianie Lidarr!',
@@ -114,6 +116,7 @@ export default {
     33: 'Woluminy współdzielone',
     34: 'Niedostępne: ${names}',
     35: 'Dostępne w /mnt/volumes: ${names}',
+    36: 'Wybierz menedżer plików lub przyznaj Lidarr dostęp do woluminu współdzielonego.',
   },
   fr_FR: {
     0: 'Démarrage de Lidarr !',
@@ -152,5 +155,6 @@ export default {
     33: 'Volumes partagés',
     34: 'Indisponibles : ${names}',
     35: 'Disponibles sous /mnt/volumes : ${names}',
+    36: 'Sélectionnez un gestionnaire de fichiers ou donnez à Lidarr accès à un volume partagé.',
   },
 } satisfies Record<string, LangDict>

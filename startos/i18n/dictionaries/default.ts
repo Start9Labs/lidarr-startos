@@ -50,6 +50,7 @@ const dict = {
   'Shared Volumes': 33,
   'Not available: ${names}': 34,
   'Available under /mnt/volumes: ${names}': 35,
+  'Select a file manager or grant Lidarr access to a shared volume.': 36,
 } as const
 
 /**

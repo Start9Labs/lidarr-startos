@@ -1,6 +1,7 @@
 import { storeJson } from '../fileModels/store.json'
 import { i18n } from '../i18n'
 import { sdk } from '../sdk'
+import { hasConfiguredMediaStorage } from '../utils'
 
 const { InputSpec, Value } = sdk
 
@@ -34,11 +35,17 @@ export const mediaStorage = sdk.Action.withInput(
 
   inputSpec,
 
-  async ({ effects }) => ({
-    mediaSources:
-      (await storeJson.read((s) => s.mediaSources).const(effects)) ?? [],
+  async () => ({
+    mediaSources: (await storeJson.read((s) => s.mediaSources).once()) ?? [],
   }),
 
-  async ({ effects, input }) =>
-    storeJson.merge(effects, { mediaSources: input.mediaSources }),
+  async ({ effects, input }) => {
+    const volumes = await sdk.getSharedVolumes(effects).once()
+    if (!hasConfiguredMediaStorage(input.mediaSources, volumes)) {
+      throw new Error(
+        i18n('Select a file manager or grant Lidarr access to a shared volume.'),
+      )
+    }
+    await storeJson.merge(effects, { mediaSources: input.mediaSources })
+  },
 )
