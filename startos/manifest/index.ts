@@ -11,6 +11,7 @@ export const manifest = setupManifest({
   donationUrl: 'https://opencollective.com/lidarr',
   description: { short, long },
   volumes: ['startos', 'main', 'public'],
+  sharedVolumes: true,
   images: {
     lidarr: {
       source: { dockerTag: 'lscr.io/linuxserver/lidarr:3.1.6.5079-ls47' },

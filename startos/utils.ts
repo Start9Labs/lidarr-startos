@@ -4,7 +4,7 @@ import {
   downloadClientAddressFields,
   reconcileArrDownloadClient,
 } from 'nzbget-startos/startos/utils'
-import { storeJson } from './fileModels/store.json'
+import { storeJson, type StoreType } from './fileModels/store.json'
 
 export const uiPort = 8686
 export const uiHostId = 'ui-multi'
@@ -15,6 +15,16 @@ export const nextexplorerMountpoint = '/mnt/nextexplorer'
 export const qbittorrentMountpoint = '/mnt/qbittorrent'
 export const nzbgetMountpoint = '/mnt/nzbget'
 export const prowlarrMountpoint = '/mnt/prowlarr'
+// Must match qBittorrent's download paths. Renames do not migrate Lidarr's library.
+export const sharedVolumePath = (name: string) => `/mnt/volumes/${name}`
+
+// Offline grants count as configured storage.
+export function hasConfiguredMediaStorage(
+  mediaSources: Readonly<StoreType['mediaSources']>,
+  sharedVolumes: readonly T.GrantedSharedVolume[],
+) {
+  return mediaSources.length > 0 || sharedVolumes.length > 0
+}
 
 const local = `http://127.0.0.1:${uiPort}`
 

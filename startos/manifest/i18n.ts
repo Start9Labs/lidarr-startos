@@ -8,15 +8,15 @@ export const short = {
 
 export const long = {
   en_US:
-    'Lidarr monitors your favorite artists for new albums, sends releases to a download client such as qBittorrent, and imports the finished tracks into your music library, renamed and sorted. Music is stored in FileBrowser Quantum or NextExplorer. Artist and album lookups require access to Lidarr’s hosted metadata service.',
+    'Lidarr monitors your favorite artists for new albums, sends releases to a download client such as qBittorrent, and imports the finished tracks into your music library, renamed and sorted. Store music on a StartOS shared volume or in FileBrowser Quantum or NextExplorer. Artist and album lookups require access to Lidarr’s hosted metadata service.',
   es_ES:
-    'Lidarr busca nuevos álbumes de sus artistas favoritos, envía los lanzamientos a un cliente de descargas como qBittorrent e importa las pistas terminadas a su biblioteca musical, renombradas y ordenadas. La música se guarda en FileBrowser Quantum o NextExplorer. Las búsquedas de artistas y álbumes requieren acceso al servicio de metadatos alojado de Lidarr.',
+    'Lidarr busca nuevos álbumes de sus artistas favoritos, envía los lanzamientos a un cliente de descargas como qBittorrent e importa las pistas terminadas a su biblioteca musical, renombradas y ordenadas. Puede guardar la música en un volumen compartido de StartOS, en FileBrowser Quantum o en NextExplorer. Las búsquedas de artistas y álbumes requieren acceso al servicio de metadatos alojado de Lidarr.',
   de_DE:
-    'Lidarr überwacht Ihre Lieblingskünstler auf neue Alben, übergibt Veröffentlichungen an einen Download-Client wie qBittorrent und importiert die fertigen Titel umbenannt und sortiert in Ihre Musikbibliothek. Musik wird in FileBrowser Quantum oder NextExplorer gespeichert. Künstler- und Albensuchen benötigen Zugriff auf den gehosteten Metadatendienst von Lidarr.',
+    'Lidarr überwacht Ihre Lieblingskünstler auf neue Alben, übergibt Veröffentlichungen an einen Download-Client wie qBittorrent und importiert die fertigen Titel umbenannt und sortiert in Ihre Musikbibliothek. Speichern Sie Musik auf einem geteilten StartOS-Volume, in FileBrowser Quantum oder in NextExplorer. Künstler- und Albensuchen benötigen Zugriff auf den gehosteten Metadatendienst von Lidarr.',
   pl_PL:
-    'Lidarr śledzi nowe albumy ulubionych wykonawców, przekazuje wydania do klienta pobierania, takiego jak qBittorrent, i importuje gotowe utwory do biblioteki muzycznej, nadając im nazwy i porządkując je. Muzyka jest przechowywana w FileBrowser Quantum lub NextExplorer. Wyszukiwanie wykonawców i albumów wymaga dostępu do hostowanej usługi metadanych Lidarr.',
+    'Lidarr śledzi nowe albumy ulubionych wykonawców, przekazuje wydania do klienta pobierania, takiego jak qBittorrent, i importuje gotowe utwory do biblioteki muzycznej, nadając im nazwy i porządkując je. Muzykę można przechowywać na woluminie współdzielonym StartOS, w FileBrowser Quantum lub w NextExplorer. Wyszukiwanie wykonawców i albumów wymaga dostępu do hostowanej usługi metadanych Lidarr.',
   fr_FR:
-    'Lidarr surveille les nouveaux albums de vos artistes préférés, envoie les sorties à un client de téléchargement comme qBittorrent et importe les pistes terminées dans votre bibliothèque musicale, renommées et triées. La musique est stockée dans FileBrowser Quantum ou NextExplorer. Les recherches d’artistes et d’albums nécessitent le service de métadonnées hébergé de Lidarr.',
+    'Lidarr surveille les nouveaux albums de vos artistes préférés, envoie les sorties à un client de téléchargement comme qBittorrent et importe les pistes terminées dans votre bibliothèque musicale, renommées et triées. Stockez votre musique sur un volume partagé StartOS, dans FileBrowser Quantum ou dans NextExplorer. Les recherches d’artistes et d’albums nécessitent le service de métadonnées hébergé de Lidarr.',
 }
 
 export const filebrowserDescription = {

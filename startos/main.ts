@@ -30,6 +30,7 @@ import {
   nzbgetMountpoint,
   prowlarrMountpoint,
   reconcile,
+  sharedVolumePath,
   uiHostId,
   uiPort,
 } from './utils'
@@ -180,6 +181,17 @@ export const main = sdk.setupMain(async ({ effects }) => {
     'lidarr-sub',
   )
 
+  const granted = await sdk.getSharedVolumes(effects).const()
+  const unavailableVolumes: string[] = []
+  for (const { id, name, readonly } of granted) {
+    const outcome = await subcontainer.tryMountSharedVolume({
+      id,
+      mountpoint: sharedVolumePath(name),
+      readonly,
+    })
+    if (outcome.kind === 'unavailable') unavailableVolumes.push(name)
+  }
+
   const qbittorrentApiKey = qbittorrentAddress
     ? await FileHelper.string(
         `${await subcontainer.rootfs}${qbittorrentMountpoint}/api-key`,
@@ -324,4 +336,30 @@ export const main = sdk.setupMain(async ({ effects }) => {
       },
       requires: [],
     })
+    .addHealthCheck('shared-volumes', () =>
+      granted.length
+        ? {
+            ready: {
+              display: i18n('Shared Volumes'),
+              gracePeriod: 0,
+              trigger: sdk.trigger.onceTrigger,
+              fn: () =>
+                unavailableVolumes.length
+                  ? {
+                      result: 'failure' as const,
+                      message: i18n('Not available: ${names}', {
+                        names: unavailableVolumes.join(', '),
+                      }),
+                    }
+                  : {
+                      result: 'success' as const,
+                      message: i18n('Available under /mnt/volumes: ${names}', {
+                        names: granted.map(({ name }) => name).join(', '),
+                      }),
+                    },
+            },
+            requires: [],
+          }
+        : null,
+    )
 })
