@@ -43,7 +43,9 @@ export const mediaStorage = sdk.Action.withInput(
     const volumes = await sdk.getSharedVolumes(effects).once()
     if (!hasConfiguredMediaStorage(input.mediaSources, volumes)) {
       throw new Error(
-        i18n('Select a file manager or grant Lidarr access to a shared volume.'),
+        i18n(
+          'Select a file manager or grant Lidarr access to a shared volume.',
+        ),
       )
     }
     await storeJson.merge(effects, { mediaSources: input.mediaSources })
