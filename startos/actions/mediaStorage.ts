@@ -1,4 +1,4 @@
-import { storeJson } from '../fileModels/store.json'
+import { storeJson, type StoreType } from '../fileModels/store.json'
 import { i18n } from '../i18n'
 import { sdk } from '../sdk'
 import { hasConfiguredMediaStorage } from '../utils'
@@ -14,7 +14,7 @@ const inputSpec = InputSpec.of({
     values: {
       filebrowser: i18n('FileBrowser Quantum'),
       nextexplorer: i18n('NextExplorer'),
-    },
+    } satisfies Record<StoreType['mediaSources'][number], string>,
     default: [],
   }),
 })

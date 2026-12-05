@@ -13,18 +13,20 @@ You get an authenticated Web UI, a generated admin login, shared music storage o
 
 ## Getting set up
 
-1. Install FileBrowser Quantum or NextExplorer if you have neither. To use a StartOS shared volume instead, follow [Keeping your library on a shared volume](#keeping-your-library-on-a-shared-volume) in place of steps 1, 3 and the download location in step 4.
-2. Run **Set Admin Password** and save the credentials it shows.
-3. Run **Media Storage** and select your file manager, or both.
-4. In qBittorrent or NZBGet, run **Set Download Location** and select the same file manager. Then run Lidarr's **Connect qBittorrent**, **Connect NZBGet**, or both. Configure your news server in NZBGet when using Usenet.
-5. Start Lidarr, open its **Web UI**, and sign in.
-6. Create a music folder in your file manager, separate from your download folder. In Lidarr, open **Settings → Media Management → Root Folders** and add it:
-   - FileBrowser Quantum: `/mnt/filebrowser/music`
-   - NextExplorer: `/mnt/nextexplorer/<location>/music`, where `<location>` is a location such as `Files`.
-7. Add indexers in Lidarr's **Settings → Indexers**. If you use Prowlarr on this server, run **Connect Prowlarr**. Indexers configured in Prowlarr then sync to Lidarr without copying API keys.
-8. Choose your quality and metadata profiles, then add an artist with **Library → Add New**. Follow the upstream quick-start guide for monitoring and searching.
+1. Run **Set Admin Password** and save the credentials it shows.
+2. Choose storage:
+   - **StartOS shared volume:** [Give Lidarr access to the volume](#keeping-your-library-on-a-shared-volume).
+   - **File manager:** Use FileBrowser Quantum or NextExplorer, then run **Media Storage** and select the file manager.
+3. If you use qBittorrent or NZBGet, run **Set Download Location** in the downloader and choose the same storage. For a shared volume, give the downloader **Read/write** access first. If **Shared volume** is not offered, update the downloader or use a file manager for downloads and select it in Lidarr's **Media Storage**. Then run Lidarr's **Connect qBittorrent**, **Connect NZBGet**, or both. Configure your news server in NZBGet when using Usenet.
+4. Start Lidarr, open its **Web UI**, and sign in.
+5. Create a `music` folder on your chosen storage, separate from your download folder. To create folders in a managed local shared volume, give FileBrowser Quantum or NextExplorer **Read/write** access to that volume and open it there. In Lidarr, open **Settings → Media Management → Root Folders** and add the folder:
+   - Shared volume: `/mnt/volumes/<volume name>/music`
+   - FileBrowser Quantum's own storage: `/mnt/filebrowser/music`
+   - NextExplorer's own storage: `/mnt/nextexplorer/<location>/music`, where `<location>` is a location such as `Files`.
+6. Add indexers in Lidarr's **Settings → Indexers**. If you use Prowlarr on this server, run **Connect Prowlarr**. Indexers configured in Prowlarr then sync to Lidarr without copying API keys.
+7. Choose your quality and metadata profiles, then add an artist with **Library → Add New**. Follow the upstream quick-start guide for monitoring and searching.
 
-Keep downloads and the music library in different directories on the same selected file manager for hardlinks and fast moves. Lidarr cannot import downloads saved only inside qBittorrent's local storage.
+Keep downloads and the music library in separate folders on the same volume for hardlinks where the filesystem supports them. Lidarr cannot import downloads saved only inside qBittorrent's local storage.
 
 For existing music, follow **Importing an Existing Library** before adding its root folder; scanning, renaming, and tag-writing settings can change your files.
 
@@ -33,9 +35,7 @@ For existing music, follow **Importing an Existing Library** before adding its r
 A shared volume is a folder StartOS manages outside any one service — on your server's drive, an external drive, or a network share — so several services, and other devices, can use the same files. You can use one in place of a file manager:
 
 1. In StartOS, open **System → Shared Volumes** and create a volume, or pick one you already have.
-2. Give Lidarr **Read/write** access to it, either there or on this service's **Shared Volumes** tab, and give qBittorrent the same. There is nothing to choose in **Media Storage**.
-3. In qBittorrent, run **Set Download Location**, choose **Shared volume** and pick the same volume.
-4. In Lidarr, add the root folder `/mnt/volumes/<volume name>/music`.
+2. Give Lidarr **Read/write** access to it, either there or on Lidarr's **Shared Volumes** tab. There is nothing to choose in **Media Storage**.
 
 Things to know:
 

@@ -9,6 +9,7 @@ import {
   uiPort as nzbgetPort,
 } from 'nzbget-startos/startos/utils'
 import {
+  sharedVolumePath,
   uiHostId as qbittorrentHostId,
   uiPort as qbittorrentPort,
 } from 'qbittorrent-startos/startos/utils'
@@ -30,7 +31,6 @@ import {
   nzbgetMountpoint,
   prowlarrMountpoint,
   reconcile,
-  sharedVolumePath,
   uiHostId,
   uiPort,
 } from './utils'
@@ -181,6 +181,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
     'lidarr-sub',
   )
 
+  // Shared-volume renames leave Lidarr's saved paths unchanged.
   const granted = await sdk.getSharedVolumes(effects).const()
   const unavailableVolumes: string[] = []
   for (const { id, name, readonly } of granted) {

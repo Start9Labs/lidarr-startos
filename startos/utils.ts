@@ -15,8 +15,6 @@ export const nextexplorerMountpoint = '/mnt/nextexplorer'
 export const qbittorrentMountpoint = '/mnt/qbittorrent'
 export const nzbgetMountpoint = '/mnt/nzbget'
 export const prowlarrMountpoint = '/mnt/prowlarr'
-// Must match qBittorrent's download paths. Renames do not migrate Lidarr's library.
-export const sharedVolumePath = (name: string) => `/mnt/volumes/${name}`
 
 // Offline grants count as configured storage.
 export function hasConfiguredMediaStorage(

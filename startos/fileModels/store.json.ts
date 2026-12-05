@@ -3,10 +3,12 @@ import { sdk } from '../sdk'
 
 const nullableString = z.string().nullable().catch(null)
 
+export const mediaSourceShape = z.enum(['filebrowser', 'nextexplorer'])
+
 const shape = z.looseObject({
   apiKey: z.string(),
   adminPassword: nullableString,
-  mediaSources: z.array(z.enum(['filebrowser', 'nextexplorer'])).catch([]),
+  mediaSources: z.array(mediaSourceShape).catch([]),
   qbittorrentConnected: z.boolean().catch(false),
   qbittorrentClientId: z.number().nullable().catch(null),
   nzbgetConnected: z.boolean().catch(false),
