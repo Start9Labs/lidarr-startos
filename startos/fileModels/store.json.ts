@@ -20,8 +20,10 @@ const shape = z.looseObject({
   prowlarrLegacyPending: z.boolean().catch(true),
   // A disconnect stays pending until reconciled, even without a stored id.
   prowlarrRemovalPending: z.boolean().catch(false),
-  // By volume id: the name Lidarr's saved paths use. Replace whole, never merge.
-  sharedVolumeNames: z.record(z.string(), z.string()).catch({}),
+  // Both names remain reserved for the volume until the rename commits.
+  sharedVolumePaths: z
+    .record(z.string(), z.looseObject({ name: z.string(), target: z.string().optional() }))
+    .catch({}),
 })
 
 export const storeJson = FileHelper.json(
