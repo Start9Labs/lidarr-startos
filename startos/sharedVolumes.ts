@@ -1,3 +1,4 @@
+import { mkdir } from 'node:fs/promises'
 import { setTimeout as delay } from 'node:timers/promises'
 import type { T } from '@start9labs/start-sdk'
 import type { ArrApi } from 'nzbget-startos/startos/utils'
@@ -10,7 +11,7 @@ type SavedPath = SavedPaths[string]
 type Rename = { id: string; saved: SavedPath; target: string }
 type Mounts = Pick<
   ReturnType<typeof sdk.SubContainer.of>,
-  'tryMountSharedVolume'
+  'tryMountSharedVolume' | 'subpath'
 >
 
 function pathOwners(paths: SavedPaths) {
@@ -99,10 +100,14 @@ export async function mountSharedVolumes(effects: T.Effects, sub: Mounts) {
       unambiguousName(target, names) &&
       canMount(target)
     ) {
-      // The old path must exist for MoveArtist, and a rescan there must find
-      // the files rather than drop their records.
-      if ((await mount(target, false)) && (await mount(saved.name, true)))
+      if (await mount(target, false)) {
+        // MoveArtist needs the source directory; scans must not see its files.
+        await mkdir(await sub.subpath(sharedVolumePath(saved.name)), {
+          recursive: true,
+          mode: 0o555,
+        })
         renames.push({ id, saved, target })
+      }
       continue
     }
     console.warn(
@@ -187,6 +192,18 @@ export async function followRenamedVolumes(
 
 type Located = { id: number } & Record<string, unknown>
 type TrackFile = { id: number; path: string }
+type Repoint = (path: unknown) => string | null
+
+function* pathChanges(
+  resources: readonly Located[],
+  field: string,
+  repoint: Repoint,
+) {
+  for (const resource of resources) {
+    const path = repoint(resource[field])
+    if (path !== null) yield { resource, path }
+  }
+}
 
 async function getTrackFilesById(request: ArrApi, ids: readonly number[]) {
   const files: TrackFile[] = []
@@ -233,6 +250,7 @@ async function moveTrackFiles(
   from: string,
   to: string,
   artistId: number,
+  expected: ReadonlyMap<number, string>,
   signal: AbortSignal,
 ) {
   const { id } = await request<{ id: number }>('/command', 'POST', {
@@ -244,12 +262,37 @@ async function moveTrackFiles(
   })
   const status = await awaitCommand(request, id, signal)
   if (status !== 'completed') throw new Error(`MoveArtist: command ${status}`)
+
+  // The command reports completion even when the track-file update fails.
+  const files = await getTrackFilesById(request, [...expected.keys()])
+  const actual = new Map(files.map(({ id, path }) => [id, path]))
+  for (const [id, path] of expected)
+    if (actual.get(id) !== path)
+      throw new Error(`Track file ${id} did not move to ${path}`)
+}
+
+async function drainArtistMoves(
+  request: ArrApi,
+  repoint: Repoint,
+  signal: AbortSignal,
+) {
+  const commands = await request<
+    {
+      id: number
+      name: string
+      status: string
+      body?: { sourcePath?: string }
+    }[]
+  >('/command')
+  for (const { id, name, status, body } of commands)
+    if (name === 'MoveArtist' && inFlight(status) && repoint(body?.sourcePath))
+      await awaitCommand(request, id, signal)
 }
 
 const trimPath = (path: string) => path.replace(/\/+$/, '')
 
 async function prepareLibraryMove(request: ArrApi, from: string, to: string) {
-  const moved = (path: unknown) => {
+  const repoint: Repoint = (path) => {
     if (typeof path !== 'string') return null
     const p = trimPath(path)
     return p === from || p.startsWith(`${from}/`)
@@ -258,11 +301,10 @@ async function prepareLibraryMove(request: ArrApi, from: string, to: string) {
   }
   const roots = await request<Located[]>('/rootfolder')
   const rootPaths = new Set(roots.map((root) => trimPath(String(root.path))))
-  for (const root of roots) {
-    const path = moved(root.path)
-    if (path && rootPaths.has(path))
+  const rootChanges = [...pathChanges(roots, 'path', repoint)]
+  for (const { path } of rootChanges)
+    if (rootPaths.has(path))
       throw new Error(`Root folder already exists at ${path}`)
-  }
 
   const artists = await request<Located[]>('/artist')
   const files = await getTrackFiles(request)
@@ -272,7 +314,7 @@ async function prepareLibraryMove(request: ArrApi, from: string, to: string) {
   const targetPrefix = `${to}/`
   const foldedTarget = targetPrefix.toLowerCase()
   for (const { id, path } of files) {
-    const target = moved(path)
+    const target = repoint(path)
     if (target === null) {
       const foldedPath = path.toLowerCase()
       if (
@@ -291,76 +333,58 @@ async function prepareLibraryMove(request: ArrApi, from: string, to: string) {
     throw new Error('Lidarr cannot repoint track files without an artist')
 
   return async (signal: AbortSignal) => {
-    if (expected.size && commandArtist) {
-      await moveTrackFiles(request, from, to, commandArtist.id, signal)
-      // The command reports completion even when the track-file update fails.
-      for (const { id, path } of await getTrackFilesById(request, [
-        ...expected.keys(),
-      ]))
-        if (expected.get(id) === path) expected.delete(id)
-      if (expected.size)
-        throw new Error(`Track files did not move from ${from}`)
-    }
+    if (expected.size && commandArtist)
+      await moveTrackFiles(request, from, to, commandArtist.id, expected, signal)
 
     // Lidarr 3.1.6 accepts a path change by id without a rescan or deletion.
-    for (const root of roots) {
-      const path = moved(root.path)
-      if (path) {
-        const updated = await request<Located>(
-          `/rootfolder/${root.id}`,
-          'PUT',
-          {
-            ...root,
-            path,
-          },
-        )
-        if (updated.path !== path)
-          throw new Error(`Root folder did not move to ${path}`)
-      }
+    for (const { resource: root, path } of rootChanges) {
+      const updated = await request<Located>(`/rootfolder/${root.id}`, 'PUT', {
+        ...root,
+        path,
+      })
+      if (updated.path !== path)
+        throw new Error(`Root folder did not move to ${path}`)
     }
-    for (const artist of artists) {
-      const path = moved(artist.path)
-      if (path)
-        await request(`/artist/${artist.id}?moveFiles=false`, 'PUT', {
-          ...artist,
-          path,
-          rootFolderPath: undefined,
-        })
-    }
-    for (const list of await request<Located[]>('/importlist')) {
-      const rootFolderPath = moved(list.rootFolderPath)
-      if (rootFolderPath)
-        await request(`/importlist/${list.id}`, 'PUT', {
-          ...list,
-          rootFolderPath,
-        })
-    }
-    for (const mapping of await request<Located[]>('/remotepathmapping')) {
-      const localPath = moved(mapping.localPath)
-      if (localPath)
-        await request(`/remotepathmapping/${mapping.id}`, 'PUT', {
-          ...mapping,
-          localPath: `${localPath}/`,
-        })
-    }
+    for (const { resource: artist, path } of pathChanges(
+      artists,
+      'path',
+      repoint,
+    ))
+      await request(`/artist/${artist.id}?moveFiles=false`, 'PUT', {
+        ...artist,
+        path,
+        rootFolderPath: undefined,
+      })
+
+    const lists = await request<Located[]>('/importlist')
+    for (const { resource: list, path } of pathChanges(
+      lists,
+      'rootFolderPath',
+      repoint,
+    ))
+      await request(`/importlist/${list.id}`, 'PUT', {
+        ...list,
+        rootFolderPath: path,
+      })
+    const mappings = await request<Located[]>('/remotepathmapping')
+    for (const { resource: mapping, path } of pathChanges(
+      mappings,
+      'localPath',
+      repoint,
+    ))
+      await request(`/remotepathmapping/${mapping.id}`, 'PUT', {
+        ...mapping,
+        localPath: `${path}/`,
+      })
+
     const media = await request<Record<string, unknown>>(
       '/config/mediamanagement',
     )
-    const recycleBin = moved(media.recycleBin)
-    if (recycleBin)
+    const recycleBin = repoint(media.recycleBin)
+    if (recycleBin !== null)
       await request('/config/mediamanagement', 'PUT', { ...media, recycleBin })
 
     // A queued artist edit survives restart and still references the old path.
-    const commands = await request<
-      {
-        id: number
-        name: string
-        status: string
-        body?: { sourcePath?: string }
-      }[]
-    >('/command')
-    for (const { id, name, status, body } of commands)
-      if (name === 'MoveArtist' && inFlight(status) && moved(body?.sourcePath))
-        await awaitCommand(request, id, signal)
+    await drainArtistMoves(request, repoint, signal)
   }
 }
