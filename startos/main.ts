@@ -29,8 +29,10 @@ import {
   nextexplorerMountpoint,
   qbittorrentMountpoint,
   nzbgetMountpoint,
+  pendingRenames,
   prowlarrMountpoint,
   reconcile,
+  SharedVolume,
   uiHostId,
   uiPort,
 } from './utils'
@@ -181,17 +183,32 @@ export const main = sdk.setupMain(async ({ effects }) => {
     'lidarr-sub',
   )
 
-  // Shared-volume renames leave Lidarr's saved paths unchanged.
   const granted = await sdk.getSharedVolumes(effects).const()
-  const unavailableVolumes: string[] = []
+  const sharedVolumes: SharedVolume[] = []
   for (const { id, name, readonly } of granted) {
     const outcome = await subcontainer.tryMountSharedVolume({
       id,
       mountpoint: sharedVolumePath(name),
       readonly,
     })
-    if (outcome.kind === 'unavailable') unavailableVolumes.push(name)
+    sharedVolumes.push({ id, name, mounted: outcome.kind === 'mounted' })
   }
+  const unavailableVolumes = sharedVolumes
+    .filter((v) => !v.mounted)
+    .map((v) => v.name)
+
+  // Lidarr rewrites track-file paths only while the old path exists.
+  const renames = pendingRenames(
+    (await storeJson.read((s) => s.sharedVolumeNames).once()) ?? {},
+    sharedVolumes,
+  )
+  for (const { id, from } of renames)
+    if (!granted.some((v) => v.name === from))
+      await subcontainer.tryMountSharedVolume({
+        id,
+        mountpoint: sharedVolumePath(from),
+        readonly: true,
+      })
 
   const qbittorrentApiKey = qbittorrentAddress
     ? await FileHelper.string(
@@ -274,6 +291,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
               credentials: nzbgetCredentials,
               address: nzbgetAddress,
             },
+            { volumes: sharedVolumes, renames },
           )
           return null
         },

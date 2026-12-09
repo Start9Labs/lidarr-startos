@@ -40,7 +40,7 @@ A shared volume is a folder StartOS manages outside any one service — on your 
 Things to know:
 
 - **Each service needs its own access.** Lidarr only imports downloads from a volume it has been given itself.
-- **Keep the volume's name while Lidarr uses it.** A rename changes the mount path but leaves your library pointing to the old path. If you renamed the volume, restore the old name rather than deleting the root folder in Lidarr.
+- **Renaming a volume is safe.** Lidarr's root folders, artists and track files follow the new name when it restarts, and your manual matches are kept. An offline volume is followed once it is back. Don't delete a root folder in Lidarr after a rename; that removes Lidarr's records of the files in it.
 - **Changing a volume's name or grant restarts Lidarr**, which takes a few seconds.
 - **If a volume is offline** — an unplugged drive, a network share that is down — Lidarr keeps running, and the **Shared Volumes** health check names what is missing.
 - **Lidarr can show a “mounted read-only” warning** under **System → Status** even with read-write access. Check the grant in StartOS; a read-only grant still prevents Lidarr from writing to that volume.

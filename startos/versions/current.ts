@@ -1,18 +1,18 @@
 import { IMPOSSIBLE, VersionInfo } from '@start9labs/start-sdk'
 
 export const current = VersionInfo.of({
-  version: '3.1.6.5079:4',
+  version: '3.1.6.5079:5',
   releaseNotes: {
     en_US:
-      'Lidarr can now keep your music library on StartOS shared volumes. Lidarr and qBittorrent mount each volume they can both access at the same path under /mnt/volumes, so downloads on that volume need no remote path mapping. Keep the volume name unchanged while Lidarr uses it. Requires StartOS 0.4.3 or later.',
+      "Renaming a shared volume no longer breaks Lidarr's library. When Lidarr restarts after a rename, its root folders, artists and track files follow the new name, and manual matches are kept. Nothing on disk is moved.",
     es_ES:
-      'Lidarr ahora puede guardar su biblioteca musical en volúmenes compartidos de StartOS. Lidarr y qBittorrent montan cada volumen al que ambos tienen acceso en la misma ruta bajo /mnt/volumes. Las descargas de ese volumen no necesitan una asignación de rutas remotas. No cambie el nombre del volumen mientras Lidarr lo use. Requiere StartOS 0.4.3 o posterior.',
+      'Cambiar el nombre de un volumen compartido ya no rompe la biblioteca de Lidarr. Cuando Lidarr se reinicia tras el cambio, sus carpetas raíz, artistas y archivos de pistas siguen el nuevo nombre y se conservan las coincidencias manuales. No se mueve nada en el disco.',
     de_DE:
-      'Lidarr kann Ihre Musikbibliothek jetzt auf geteilten StartOS-Volumes ablegen. Lidarr und qBittorrent binden jedes Volume, auf das beide Zugriff haben, unter demselben Pfad in /mnt/volumes ein. Downloads auf diesem Volume brauchen keine Zuordnung entfernter Pfade. Ändern Sie den Namen des Volumes nicht, solange Lidarr es verwendet. Erfordert StartOS 0.4.3 oder neuer.',
+      'Das Umbenennen eines geteilten Volumes beschädigt die Bibliothek von Lidarr nicht mehr. Wenn Lidarr nach der Umbenennung neu startet, folgen Stammordner, Interpreten und Titeldateien dem neuen Namen, und manuelle Zuordnungen bleiben erhalten. Auf dem Datenträger wird nichts verschoben.',
     pl_PL:
-      'Lidarr może teraz przechowywać bibliotekę muzyczną na woluminach współdzielonych StartOS. Lidarr i qBittorrent montują każdy wolumin, do którego oba mają dostęp, pod tą samą ścieżką w /mnt/volumes. Pobrania na tym woluminie nie wymagają mapowania ścieżek zdalnych. Nie zmieniaj nazwy woluminu, dopóki Lidarr z niego korzysta. Wymaga StartOS 0.4.3 lub nowszego.',
+      'Zmiana nazwy woluminu współdzielonego nie psuje już biblioteki Lidarr. Gdy Lidarr uruchomi się ponownie po zmianie nazwy, jego foldery główne, wykonawcy i pliki utworów podążą za nową nazwą, a ręczne dopasowania zostaną zachowane. Nic na dysku nie jest przenoszone.',
     fr_FR:
-      'Lidarr peut désormais conserver votre bibliothèque musicale sur des volumes partagés StartOS. Lidarr et qBittorrent montent chaque volume auquel ils ont tous deux accès au même chemin sous /mnt/volumes. Les téléchargements sur ce volume ne nécessitent aucune correspondance de chemins distants. Ne changez pas le nom du volume tant que Lidarr l’utilise. Nécessite StartOS 0.4.3 ou ultérieur.',
+      'Renommer un volume partagé ne casse plus la bibliothèque de Lidarr. Au redémarrage de Lidarr après le renommage, ses dossiers racine, ses artistes et ses fichiers de pistes suivent le nouveau nom, et les correspondances manuelles sont conservées. Rien n’est déplacé sur le disque.',
   },
   migrations: { up: async () => {}, down: IMPOSSIBLE },
 })
