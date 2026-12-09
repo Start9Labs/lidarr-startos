@@ -9,6 +9,7 @@ import {
   uiPort as nzbgetPort,
 } from 'nzbget-startos/startos/utils'
 import {
+  sharedVolumePath,
   uiHostId as qbittorrentHostId,
   uiPort as qbittorrentPort,
 } from 'qbittorrent-startos/startos/utils'
@@ -112,7 +113,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
     : null
 
   let mounts = sdk.Mounts.of().mountVolume({
-    volumeId: 'main',
+    volume: sdk.volumes.main,
     subpath: null,
     mountpoint: '/config',
     readonly: false,
@@ -179,6 +180,18 @@ export const main = sdk.setupMain(async ({ effects }) => {
     mounts,
     'lidarr-sub',
   )
+
+  // Shared-volume renames leave Lidarr's saved paths unchanged.
+  const granted = await sdk.getSharedVolumes(effects).const()
+  const unavailableVolumes: string[] = []
+  for (const { id, name, readonly } of granted) {
+    const outcome = await subcontainer.tryMountSharedVolume({
+      id,
+      mountpoint: sharedVolumePath(name),
+      readonly,
+    })
+    if (outcome.kind === 'unavailable') unavailableVolumes.push(name)
+  }
 
   const qbittorrentApiKey = qbittorrentAddress
     ? await FileHelper.string(
@@ -324,4 +337,30 @@ export const main = sdk.setupMain(async ({ effects }) => {
       },
       requires: [],
     })
+    .addHealthCheck('shared-volumes', () =>
+      granted.length
+        ? {
+            ready: {
+              display: i18n('Shared Volumes'),
+              gracePeriod: 0,
+              trigger: sdk.trigger.onceTrigger,
+              fn: () =>
+                unavailableVolumes.length
+                  ? {
+                      result: 'failure' as const,
+                      message: i18n('Not available: ${names}', {
+                        names: unavailableVolumes.join(', '),
+                      }),
+                    }
+                  : {
+                      result: 'success' as const,
+                      message: i18n('Available under /mnt/volumes: ${names}', {
+                        names: granted.map(({ name }) => name).join(', '),
+                      }),
+                    },
+            },
+            requires: [],
+          }
+        : null,
+    )
 })
