@@ -22,7 +22,10 @@ const shape = z.looseObject({
   prowlarrRemovalPending: z.boolean().catch(false),
   // Both names remain reserved for the volume until the rename commits.
   sharedVolumePaths: z
-    .record(z.string(), z.looseObject({ name: z.string(), target: z.string().optional() }))
+    .record(
+      z.string(),
+      z.looseObject({ name: z.string(), target: z.string().optional() }),
+    )
     .catch({}),
 })
 

@@ -1,4 +1,3 @@
-import { mkdir } from 'node:fs/promises'
 import { setTimeout as delay } from 'node:timers/promises'
 import type { T } from '@start9labs/start-sdk'
 import type { ArrApi } from 'nzbget-startos/startos/utils'
@@ -11,7 +10,7 @@ type SavedPath = SavedPaths[string]
 type Rename = { id: string; saved: SavedPath; target: string }
 type Mounts = Pick<
   ReturnType<typeof sdk.SubContainer.of>,
-  'tryMountSharedVolume' | 'subpath'
+  'tryMountSharedVolume'
 >
 
 function pathOwners(paths: SavedPaths) {
@@ -69,11 +68,13 @@ export async function mountSharedVolumes(effects: T.Effects, sub: Mounts) {
     const canMount = (at: string) =>
       (owners.get(at) ?? id) === id && (grantOwners.get(at) ?? id) === id
     const mount = async (at: string, readonly: boolean) =>
-      (await sub.tryMountSharedVolume({
-        id,
-        mountpoint: sharedVolumePath(at),
-        readonly,
-      })).kind === 'mounted'
+      (
+        await sub.tryMountSharedVolume({
+          id,
+          mountpoint: sharedVolumePath(at),
+          readonly,
+        })
+      ).kind === 'mounted'
 
     if (!saved) {
       console.warn(
@@ -98,18 +99,14 @@ export async function mountSharedVolumes(effects: T.Effects, sub: Mounts) {
       unambiguousName(target, names) &&
       canMount(target)
     ) {
-      if (await mount(target, false)) {
-        // MoveArtist needs a directory, not the source files.
-        await mkdir(await sub.subpath(sharedVolumePath(saved.name)), {
-          recursive: true,
-          mode: 0o555,
-        })
+      // The old path must exist for MoveArtist, and a rescan there must find
+      // the files rather than drop their records.
+      if ((await mount(target, false)) && (await mount(saved.name, true)))
         renames.push({ id, saved, target })
-      }
       continue
     }
     console.warn(
-      `Shared volume rename pending: ${saved.name} -> ${target}; needs a writable volume and unambiguous paths`,
+      `Shared volume rename pending: ${saved.name} -> ${target}; needs a writable volume, unambiguous paths, and a target name no other volume holds`,
     )
   }
   return { available, unavailable, renames }
@@ -134,8 +131,11 @@ async function savePath(
         current.target !== from.target
       )
         throw new Error(`Stale shared volume name for ${id}`)
-      const owner = pathOwners(store.sharedVolumePaths).get(to.target ?? to.name)
-      if (owner && owner !== id) throw new Error('Shared volume path still in use')
+      const owner = pathOwners(store.sharedVolumePaths).get(
+        to.target ?? to.name,
+      )
+      if (owner && owner !== id)
+        throw new Error('Shared volume path still in use')
       return {
         ...store,
         sharedVolumePaths: {
@@ -177,7 +177,10 @@ export async function followRenamedVolumes(
       return
     } catch (e) {
       if (signal.aborted) return
-      console.error(`Following shared volume rename ${saved.name} -> ${target}:`, e)
+      console.error(
+        `Following shared volume rename ${saved.name} -> ${target}:`,
+        e,
+      )
     }
   }
 }
@@ -279,7 +282,8 @@ async function prepareLibraryMove(request: ArrApi, from: string, to: string) {
         throw new Error(`Lidarr would match an unrelated path: ${path}`)
       continue
     }
-    if (occupied.has(target)) throw new Error(`Track file already exists at ${target}`)
+    if (occupied.has(target))
+      throw new Error(`Track file already exists at ${target}`)
     expected.set(id, target)
   }
   const commandArtist = artists.at(0)
@@ -294,17 +298,22 @@ async function prepareLibraryMove(request: ArrApi, from: string, to: string) {
         ...expected.keys(),
       ]))
         if (expected.get(id) === path) expected.delete(id)
-      if (expected.size) throw new Error(`Track files did not move from ${from}`)
+      if (expected.size)
+        throw new Error(`Track files did not move from ${from}`)
     }
 
     // Lidarr 3.1.6 accepts a path change by id without a rescan or deletion.
     for (const root of roots) {
       const path = moved(root.path)
       if (path) {
-        const updated = await request<Located>(`/rootfolder/${root.id}`, 'PUT', {
-          ...root,
-          path,
-        })
+        const updated = await request<Located>(
+          `/rootfolder/${root.id}`,
+          'PUT',
+          {
+            ...root,
+            path,
+          },
+        )
         if (updated.path !== path)
           throw new Error(`Root folder did not move to ${path}`)
       }
@@ -321,7 +330,10 @@ async function prepareLibraryMove(request: ArrApi, from: string, to: string) {
     for (const list of await request<Located[]>('/importlist')) {
       const rootFolderPath = moved(list.rootFolderPath)
       if (rootFolderPath)
-        await request(`/importlist/${list.id}`, 'PUT', { ...list, rootFolderPath })
+        await request(`/importlist/${list.id}`, 'PUT', {
+          ...list,
+          rootFolderPath,
+        })
     }
     for (const mapping of await request<Located[]>('/remotepathmapping')) {
       const localPath = moved(mapping.localPath)
@@ -331,14 +343,21 @@ async function prepareLibraryMove(request: ArrApi, from: string, to: string) {
           localPath: `${localPath}/`,
         })
     }
-    const media = await request<Record<string, unknown>>('/config/mediamanagement')
+    const media = await request<Record<string, unknown>>(
+      '/config/mediamanagement',
+    )
     const recycleBin = moved(media.recycleBin)
     if (recycleBin)
       await request('/config/mediamanagement', 'PUT', { ...media, recycleBin })
 
     // A queued artist edit survives restart and still references the old path.
     const commands = await request<
-      { id: number; name: string; status: string; body?: { sourcePath?: string } }[]
+      {
+        id: number
+        name: string
+        status: string
+        body?: { sourcePath?: string }
+      }[]
     >('/command')
     for (const { id, name, status, body } of commands)
       if (name === 'MoveArtist' && inFlight(status) && moved(body?.sourcePath))

@@ -41,7 +41,7 @@ Things to know:
 
 - **Each service needs its own access.** Lidarr only imports downloads from a volume it has been given itself.
 - **Lidarr can follow a volume rename.** On restart it updates its saved paths without moving audio files or discarding manual matches. For best results, give Lidarr **Read/write** access and choose an unused name. Avoid names containing `%`, `_`, or `\`, and changes that only alter capitalization.
-- **If a rename stalls**, check **Shared Volumes** and the Lidarr log for the reason. Don't delete a root folder to retry; that removes Lidarr's track-file records.
+- **If a rename stalls**, check **Shared Volumes** and the Lidarr log for the reason, or give the volume its previous name back. Don't delete a root folder to retry; that removes Lidarr's track-file records.
 - **Changing a volume's name or grant restarts Lidarr.** Following a rename may take longer for a large library.
 - **If a volume is offline** — an unplugged drive, a network share that is down — Lidarr keeps running, and the **Shared Volumes** health check names what is missing.
 - **Lidarr can show a “mounted read-only” warning** under **System → Status** even with read-write access. Check the grant in StartOS; a read-only grant still prevents Lidarr from writing to that volume.
