@@ -334,7 +334,14 @@ async function prepareLibraryMove(request: ArrApi, from: string, to: string) {
 
   return async (signal: AbortSignal) => {
     if (expected.size && commandArtist)
-      await moveTrackFiles(request, from, to, commandArtist.id, expected, signal)
+      await moveTrackFiles(
+        request,
+        from,
+        to,
+        commandArtist.id,
+        expected,
+        signal,
+      )
 
     // Lidarr 3.1.6 accepts a path change by id without a rescan or deletion.
     for (const { resource: root, path } of rootChanges) {
