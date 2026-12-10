@@ -9,7 +9,6 @@ import {
   uiPort as nzbgetPort,
 } from 'nzbget-startos/startos/utils'
 import {
-  sharedVolumePath,
   uiHostId as qbittorrentHostId,
   uiPort as qbittorrentPort,
 } from 'qbittorrent-startos/startos/utils'
@@ -24,8 +23,10 @@ import { configXml } from './fileModels/config.xml'
 import { storeJson } from './fileModels/store.json'
 import { i18n } from './i18n'
 import { sdk } from './sdk'
+import { followRenamedVolumes, mountSharedVolumes } from './sharedVolumes'
 import {
   filebrowserMountpoint,
+  lidarrRequest,
   nextexplorerMountpoint,
   qbittorrentMountpoint,
   nzbgetMountpoint,
@@ -181,17 +182,10 @@ export const main = sdk.setupMain(async ({ effects }) => {
     'lidarr-sub',
   )
 
-  // Shared-volume renames leave Lidarr's saved paths unchanged.
-  const granted = await sdk.getSharedVolumes(effects).const()
-  const unavailableVolumes: string[] = []
-  for (const { id, name, readonly } of granted) {
-    const outcome = await subcontainer.tryMountSharedVolume({
-      id,
-      mountpoint: sharedVolumePath(name),
-      readonly,
-    })
-    if (outcome.kind === 'unavailable') unavailableVolumes.push(name)
-  }
+  const { available, unavailable, renames } = await mountSharedVolumes(
+    effects,
+    subcontainer,
+  )
 
   const qbittorrentApiKey = qbittorrentAddress
     ? await FileHelper.string(
@@ -280,6 +274,25 @@ export const main = sdk.setupMain(async ({ effects }) => {
       },
       requires: ['primary'],
     })
+    .addOneshot('shared-volume-renames', () =>
+      renames.length
+        ? {
+            subcontainer: null,
+            exec: {
+              fn: async (_, signal) => {
+                await followRenamedVolumes(
+                  effects,
+                  lidarrRequest(store.apiKey, signal),
+                  renames,
+                  signal,
+                )
+                return null
+              },
+            },
+            requires: ['primary'],
+          }
+        : null,
+    )
     .addOneshot('prowlarr', {
       subcontainer: null,
       exec: {
@@ -338,24 +351,24 @@ export const main = sdk.setupMain(async ({ effects }) => {
       requires: [],
     })
     .addHealthCheck('shared-volumes', () =>
-      granted.length
+      available.length || unavailable.length
         ? {
             ready: {
               display: i18n('Shared Volumes'),
               gracePeriod: 0,
               trigger: sdk.trigger.onceTrigger,
               fn: () =>
-                unavailableVolumes.length
+                unavailable.length
                   ? {
                       result: 'failure' as const,
                       message: i18n('Not available: ${names}', {
-                        names: unavailableVolumes.join(', '),
+                        names: unavailable.join(', '),
                       }),
                     }
                   : {
                       result: 'success' as const,
                       message: i18n('Available under /mnt/volumes: ${names}', {
-                        names: granted.map(({ name }) => name).join(', '),
+                        names: available.join(', '),
                       }),
                     },
             },

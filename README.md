@@ -42,33 +42,37 @@ The image's init owns `/config` as uid 1000. Its Docker update mechanism disable
 
 Lidarr owns three volumes. Media files live on shared volumes granted to Lidarr and on selected file-manager volumes.
 
-| Volume                     | Mount point                    | Contents                                                                                                        |
-| -------------------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------- |
-| `main`                     | `/config`                      | `config.xml`, `lidarr.db`, `logs.db`, `MediaCover/`, logs, application backups, and other upstream app data     |
-| `startos`                  | Not mounted                    | `store.json`                                                                                                    |
-| `public`                   | Not mounted                    | `api-key`, for dependents to mount read-only                                                                    |
-| FileBrowser Quantum `data` | `/mnt/filebrowser`             | Shared media and completed downloads, while selected and installed                                              |
-| NextExplorer `data`        | `/mnt/nextexplorer`            | Shared media and completed downloads, one folder per location, while selected and installed                     |
-| Shared volumes             | `/mnt/volumes/<name>`          | Shared media and completed downloads; every shared volume granted to Lidarr, read-write or read-only as granted |
-| qBittorrent `public`       | `/mnt/qbittorrent` (read-only) | Its Web API key, while connected and installed                                                                  |
-| NZBGet `public`            | `/mnt/nzbget` (read-only)      | Restricted integration credentials, while connected and installed                                               |
-| Prowlarr `public`          | `/mnt/prowlarr` (read-only)    | Its API key, while installed and the connection is on, undecided, or awaiting removal                           |
+| Volume                     | Mount point                    | Contents                                                                                                    |
+| -------------------------- | ------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| `main`                     | `/config`                      | `config.xml`, `lidarr.db`, `logs.db`, `MediaCover/`, logs, application backups, and other upstream app data |
+| `startos`                  | Not mounted                    | `store.json`                                                                                                |
+| `public`                   | Not mounted                    | `api-key`, for dependents to mount read-only                                                                |
+| FileBrowser Quantum `data` | `/mnt/filebrowser`             | Shared media and completed downloads, while selected and installed                                          |
+| NextExplorer `data`        | `/mnt/nextexplorer`            | Shared media and completed downloads, one folder per location, while selected and installed                 |
+| Shared volumes             | `/mnt/volumes/<name>`          | Shared media and completed downloads; mounted per grant once the path is available                          |
+| qBittorrent `public`       | `/mnt/qbittorrent` (read-only) | Its Web API key, while connected and installed                                                              |
+| NZBGet `public`            | `/mnt/nzbget` (read-only)      | Restricted integration credentials, while connected and installed                                           |
+| Prowlarr `public`          | `/mnt/prowlarr` (read-only)    | Its API key, while installed and the connection is on, undecided, or awaiting removal                       |
 
 The media mount points match qBittorrent, NZBGet and Jellyfin. Download paths reported by either downloader therefore need no remote path mapping. A download and library directory on the same mount can share hardlinks; different file managers cannot.
 
-Shared volumes follow the same contract by name. Every shared volume granted to Lidarr is mounted at `/mnt/volumes/<volume name>`. qBittorrent and NZBGet releases with shared-volume support use the same path. Grants do not pass through a dependency: Lidarr and the downloader each need access to the volume for an import. An unavailable volume leaves an inaccessible read-only placeholder at its mount point and fails the Shared Volumes check; Lidarr runs, and root folders on it show as missing until it is back.
+Shared volumes follow the same path contract as qBittorrent and NZBGet: `/mnt/volumes/<volume name>`. Grants do not pass through a dependency. Lidarr and the downloader each need their own access. An offline volume leaves an inaccessible read-only mount point and fails the Shared Volumes check; other volumes remain usable.
 
-Renaming a shared volume changes its mount point, not Lidarr's saved paths. The package does not recreate root folders: removing a root folder in Lidarr deletes its track-file records. Restore the volume's previous name to make the saved paths available again.
+Lidarr records each volume's library name by volume ID. A library path never mounts a different volume, even when the old grant is offline or revoked. The rename oneshot uses Lidarr's API to re-point track files in place before it changes root folders, artists, import lists, remote path mappings and the recycle bin. The old path is an empty read-only directory during the move. Move Artist requires the directory to exist; exposing the files there would let a rescan register them again after their records move. Lidarr skips cleanup when the saved root is missing or empty. The oneshot verifies the original track-file IDs at the target and updates root folders by ID; it never deletes a root folder. No audio files move.
+
+Before changing records, the oneshot reserves both names in `store.json`. An interrupted rename finishes the recorded pair before following another change. Committing the new name restarts Lidarr, refreshes its folder watchers, and frees the old name for the next rename in a chain. A name swap waits for an unoccupied name rather than mounting the wrong volume.
+
+A rename waits while its volume is offline, read-only or its target is reserved. The package also refuses ambiguous SQL prefix matches (names with `%`, `_`, or `\`, and names that differ only in case), existing target records, and moves of track-file records when Lidarr has no artist. The Shared Volumes check names the stalled volume; check the log for the reason. The package does not infer an original name it never observed.
 
 ## File Models
 
 Three models separate package state, upstream configuration, and the API-key sharing contract.
 
-| File                 | Format | Ownership                                                                                                                                                                                                                                                                                                |
-| -------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `startos/store.json` | JSON   | Install seeds `apiKey`; actions set `adminPassword`, `mediaSources`, `qbittorrentConnected`, `nzbgetConnected`, `prowlarrConnected` and `prowlarrRemovalPending`, and the oneshot clears `prowlarrLegacyPending`; reconciliation records each managed client id and `prowlarrAppId` |
-| `main/config.xml`    | XML    | Install disables analytics; every start merges the managed keys below, preserving other keys                                                                                                                                                                                                             |
-| `public/api-key`     | Text   | Init publishes the stored API key, without a newline                                                                                                                                                                                                                                                     |
+| File                 | Format | Ownership                                                                                                                                                                                                                                                                                                                                                              |
+| -------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `startos/store.json` | JSON   | Install seeds `apiKey`; actions set `adminPassword`, `mediaSources`, `qbittorrentConnected`, `nzbgetConnected`, `prowlarrConnected` and `prowlarrRemovalPending`, and the oneshot clears `prowlarrLegacyPending`; reconciliation records each managed client id, `prowlarrAppId`, and `sharedVolumePaths`, the committed name and any in-progress target per volume ID |
+| `main/config.xml`    | XML    | Install disables analytics; every start merges the managed keys below, preserving other keys                                                                                                                                                                                                                                                                           |
+| `public/api-key`     | Text   | Init publishes the stored API key, without a newline                                                                                                                                                                                                                                                                                                                   |
 
 The stored admin password is plaintext on the unmounted `startos` volume because Lidarr's API requires the original value to reconcile its hashed credential. It is never placed in `config.xml` or written directly into the database.
 

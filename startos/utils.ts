@@ -26,20 +26,18 @@ export function hasConfiguredMediaStorage(
 
 const local = `http://127.0.0.1:${uiPort}`
 
-async function api<A>(
-  apiKey: string,
-  path: string,
-  method = 'GET',
-  body?: unknown,
-): Promise<A> {
-  const res = await fetch(`${local}/api/v1${path}`, {
-    method,
-    headers: { 'X-Api-Key': apiKey, 'Content-Type': 'application/json' },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  })
-  const text = await res.text()
-  if (!res.ok) throw new Error(`${method} ${path}: ${res.status} ${text}`)
-  return JSON.parse(text || 'null')
+export function lidarrRequest(apiKey: string, signal?: AbortSignal): ArrApi {
+  return async (path, method = 'GET', body) => {
+    const res = await fetch(`${local}/api/v1${path}`, {
+      method,
+      headers: { 'X-Api-Key': apiKey, 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: signal && AbortSignal.any([signal, AbortSignal.timeout(60_000)]),
+    })
+    const text = await res.text()
+    if (!res.ok) throw new Error(`${method} ${path}: ${res.status} ${text}`)
+    return JSON.parse(text || 'null')
+  }
 }
 
 async function canLogIn(password: string) {
@@ -68,9 +66,10 @@ export async function reconcile(
     address: string | null
   },
 ) {
+  const request = lidarrRequest(apiKey)
   if (adminPassword && !(await canLogIn(adminPassword))) {
-    const host = await api<object>(apiKey, '/config/host')
-    await api(apiKey, '/config/host', 'PUT', {
+    const host = await request<object>('/config/host')
+    await request('/config/host', 'PUT', {
       ...host,
       authenticationMethod: 'forms',
       authenticationRequired: 'enabled',
@@ -79,8 +78,6 @@ export async function reconcile(
       passwordConfirmation: adminPassword,
     })
   }
-  const request: ArrApi = (path, method, body) =>
-    api(apiKey, path, method, body)
   const store = await storeJson.read().once()
   const qbittorrentClientId = await reconcileArrDownloadClient(request, {
     storedId: store?.qbittorrentClientId ?? null,
